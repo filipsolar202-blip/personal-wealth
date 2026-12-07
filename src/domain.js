@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
-const VERSION='1.2.0';
-const categories=['Nezařazeno','Provize','Domácnost','Restaurace a káva','Doprava','Pojištění','Investice','Software','Předplatné','Sport a volný čas','Cestování','Kancelář','Splátky','Ostatní'];
+const VERSION='1.3.0';
+const categories=['Nezařazeno','Provize','Domácnost','Restaurace a káva','Doprava','Pojištění','Investice','Software','Předplatné','Sport a volný čas','Cestování','Kancelář','Splátky','Daně a odvody','Ostatní'];
 function empty(){return {schemaVersion:1,appVersion:VERSION,accounts:[],assets:[],liabilities:[],transactions:[],history:[],rules:[],imports:[],issues:[],crm:{enabled:false,externalRefs:[],aumSnapshots:[],expectedCommissions:[]}}}
 function normalize(s){return String(s||'').replace(/\s/g,'').toUpperCase().replace(/^0+(?=\d)/,'')}
 function classify(t,rules=[]){if(t.category)return t.category;const s=t.description.toLocaleLowerCase('cs');for(const r of rules)if(s.includes(r.match.toLocaleLowerCase('cs')))return r.category;for(const [p,c] of [['broker trust|fair.life','Provize'],['edward|investown','Investice'],['kooperativa|uniqa|pojišť','Pojištění'],['openai|google one','Software'],['netflix|spotify|apple.com','Předplatné'],['ugo|cafe|caffe|coffee|restaura|pho-|wok|vapiano|basta|mcd|burger|svetozor|cake','Restaurace a káva'],['sport|multisport|mulitsport|goout','Sport a volný čas'],['mol |omv|parking|parkovani|cs prim','Doprava'],['hotel|letuska','Cestování'],['kancelář','Kancelář'],['billa|ikea','Domácnost']])if(new RegExp(p).test(s))return c;return 'Nezařazeno'}
@@ -9,7 +9,7 @@ function transfers(state){
  const result=new Map(),accounts=new Map(state.accounts.map(a=>[a.id,a]));
  for(const t of state.transactions){
   if(t.transferOverride==='external'){result.set(t.id,{internal:false,reason:'Ruční: běžná platba'});continue}
-  if(t.transferOverride==='internal'){result.set(t.id,{internal:true,reason:'Ruční: interní převod'});continue}
+  if(t.transferOverride==='internal'||t.flowKind==='transfer'){result.set(t.id,{internal:true,reason:'Ruční: interní převod'});continue}
   const target=state.accounts.find(a=>a.id!==t.accountId&&a.number&&normalize(a.number)===normalize(t.counterparty));
   if(target){const pair=state.transactions.filter(o=>o.id!==t.id&&o.accountId===target.id&&o.transferOverride!=='external'&&o.currency===t.currency&&o.amount===-t.amount&&Math.abs(Date.parse(o.date)-Date.parse(t.date))<=3*864e5&&(!o.counterparty||normalize(o.counterparty)===normalize(accounts.get(t.accountId)?.number)));
    result.set(t.id,{internal:true,reason:pair.length===1?'Vlastní účet · spárováno':'Vlastní účet · protistrana výpisu chybí / souhrnný převod',pairId:pair.length===1?pair[0].id:null});
@@ -39,6 +39,7 @@ function validate(s){
  if(s.plan){if(!/^\d{4}-\d{2}-\d{2}$/.test(s.plan.date)||!Number.isFinite(Date.parse(s.plan.date))||new Date(s.plan.date).toISOString().slice(0,10)!==s.plan.date||!['assets','debt','assetMonthly','debtMonthly'].every(k=>Number.isSafeInteger(s.plan[k])&&s.plan[k]>=0))throw Error('Neplatný plán.');}
  for(const h of s.history.filter(h=>h.source==='monthly')){if(!Array.isArray(h.positions)||!h.positions.length)throw Error('Chybí položky měsíčního stavu.');const seen=new Set();let a=0,d=0;for(const p of h.positions){const key=p.collection+':'+p.id;if(!['assets','liabilities','accounts'].includes(p.collection)||typeof p.id!=='string'||seen.has(key)||(p.amount!==null&&!Number.isSafeInteger(p.amount)))throw Error('Neplatná položka měsíčního stavu.');seen.add(key);if(p.collection==='liabilities')d+=p.amount||0;else a+=p.amount||0}if(h.assets!==a||h.liabilities!==d||h.partial!==h.positions.some(p=>p.amount===null))throw Error('Nesouhlasí součet měsíčního stavu.');}
  if(s.issues.some(i=>typeof i!=='string'))throw Error('Neplatné poznámky ke zdrojům.');
+ if(root.Wealth?.validateExtras)root.Wealth.validateExtras(s);
  return s;
 }
 function mergeTransactions(s,rows){const existing=new Set(s.transactions.map(t=>t.id));let count=0;for(const t of rows)if(!existing.has(t.id)){s.transactions.push(t);existing.add(t.id);count++}return count}

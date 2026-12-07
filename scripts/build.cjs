@@ -10,9 +10,12 @@ const css=fs.readFileSync(path.join(root,'assets/style.css'),'utf8').replace('ur
 html=html.replace('<link rel="stylesheet" href="assets/style.css">',()=>`<style>${css}</style>`);
 const safeJS=s=>s.replace(/<\/script/gi,'<\\/script');
 html=html.replace('<script src="assets/vendor/xlsx.full.min.js"></script>',()=>`<script>${safeJS(fs.readFileSync(path.join(root,'assets/vendor/xlsx.full.min.js'),'utf8'))}</script>`);
+html=html.replace('<script src="assets/vendor/ocr/tesseract.min.js"></script>',()=>`<script>${safeJS(fs.readFileSync(path.join(root,'assets/vendor/ocr/tesseract.min.js'),'utf8'))}</script>`);
+const ocrSources={worker:fs.readFileSync(path.join(root,'assets/vendor/ocr/worker.min.js')).toString('base64'),core:fs.readFileSync(path.join(root,'assets/vendor/ocr/tesseract-core-lstm.wasm.js')).toString('base64'),language:fs.readFileSync(path.join(root,'assets/vendor/ocr/ces.traineddata')).toString('base64')};
+html=html.replace('</head>',()=>`<script>window.PW_STANDALONE=true;window.PW_OCR_SOURCES=${JSON.stringify(ocrSources)};</script></head>`);
 const pdfSources={core:fs.readFileSync(path.join(root,'assets/vendor/pdf.min.mjs')).toString('base64'),worker:fs.readFileSync(path.join(root,'assets/vendor/pdf.worker.min.mjs')).toString('base64')};
 html=html.replace('<script src="src/pdf-reader.js"></script>',()=>`<script>window.PW_PDF_SOURCES=${JSON.stringify(pdfSources)};</script><script>${safeJS(fs.readFileSync(path.join(root,'src/pdf-reader.js'),'utf8'))}</script>`);
-for(const name of ['domain','importers','planning','planning-ui','app','source-ui'])html=html.replace(`<script src="src/${name}.js"></script>`,()=>`<script>${safeJS(fs.readFileSync(path.join(root,`src/${name}.js`),'utf8'))}</script>`);
+for(const name of ['domain','importers','planning','planning-ui','cashflow','cashflow-ui','flexible-import','flexible-ui','app','source-ui'])html=html.replace(`<script src="src/${name}.js"></script>`,()=>`<script>${safeJS(fs.readFileSync(path.join(root,`src/${name}.js`),'utf8'))}</script>`);
 html+='\n<!-- Fustat license:\n'+fs.readFileSync(path.join(root,'assets/Fustat-OFL.txt'),'utf8')+'\n-->\n';
 for(const name of ['PDFJS-LICENSE.txt','SHEETJS-LICENSE.txt'])html+='\n<!-- '+name+'\n'+fs.readFileSync(path.join(root,'assets/vendor',name),'utf8')+'\n-->\n';
 fs.writeFileSync(path.join(out,`Personal-Wealth-v${require('../package.json').version}.html`),html);

@@ -40,3 +40,13 @@ Limitations: scanned PDFs/OCR, other-bank PDF templates and non-CZK statements r
 - Statement balances are snapshots, not automatically recalculated from edited transactions.
 - Browser storage is not an encrypted vault and is not a backup; export JSON regularly.
 - Generic PDF import and CRM synchronization require future releases.
+
+## 1.3.0 · 2026-12-07
+
+- Cashflow a rezervy: skutečnost vs. plán, rozpad na provoz, investice, úvěry, daně a vlastní převody; budoucí zůstatky a minimální rezervy účtů.
+- Jednorázové, měsíční a roční platby s datem ukončení; vlastní převod má dvě účetní strany. Úvěry zůstávají v cashflow.
+- Hromadné zařazení a uložená pravidla pro příští importy, nezávislé daňové zařazení transakcí.
+- Daňový model OSVČ 2026: paušální pásma podle skladby příjmů a kalendářního roku, skutečně uhrazené zálohy, orientační standardní režim a zvláštní přehled za 12 měsíců. Uživatelský výchozí předpoklad 60 % není právním určením druhu činnosti.
+- Lokální OCR screenshotů PNG/JPG/WebP, tabulky CSV/XLSX s volbou sloupců a vložený text; opravitelný náhled před importem. OCR není automaticky ověřený bankovní výpis.
+- Export samostatného HTML s vloženými aktuálními daty, PDF/Excel knihovnami a offline OCR; samostatný klíč úložiště každé exportované kopie.
+- Čísla účtů a protistran se neukládají. Migrace převádí dříve rozpoznané vlastní převody na explicitní volbu a odstraňuje čísla. Při dalším PDF importu se účet vybírá podle názvu; nové vlastní převody je třeba označit.
